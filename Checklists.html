@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bug Bounty Checklist — Hunter's Playbook</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c12;
+    --bg2: #0f1219;
+    --panel: #131720;
+    --border: #1e2535;
+    --accent1: #00f5c4;
+    --accent2: #ff4d6d;
+    --accent3: #ffd166;
+    --accent4: #6e40c9;
+    --accent5: #00b4d8;
+    --accent6: #f77f00;
+    --text: #cdd6f4;
+    --muted: #6e7a99;
+    --green: #a6e3a1;
+    --red: #f38ba8;
+    --yellow: #f9e2af;
+    --blue: #89dceb;
+    --purple: #cba6f7;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    font-family: 'Rajdhani', sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,245,196,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,245,196,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 40px 20px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  header {
+    text-align: center;
+    margin-bottom: 48px;
+    position: relative;
+  }
+
+  .header-badge {
+    display: inline-block;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--accent1);
+    border: 1px solid var(--accent1);
+    padding: 4px 14px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    animation: pulse-border 2s infinite;
+  }
+
+  @keyframes pulse-border {
+    0%,100% { box-shadow: 0 0 0px var(--accent1); }
+    50% { box-shadow: 0 0 12px var(--accent1); }
+  }
+
+  header h1 {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(28px, 5vw, 52px);
+    font-weight: 900;
+    background: linear-gradient(135deg, var(--accent1) 0%, var(--accent5) 50%, var(--purple) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1.1;
+    letter-spacing: 2px;
+  }
+
+  header p {
+    color: var(--muted);
+    font-size: 15px;
+    margin-top: 10px;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .hunters-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 18px;
+  }
+
+  .hunter-tag {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 2px;
+    letter-spacing: 1px;
+  }
+
+  /* Progress bar */
+  .progress-wrap {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 18px 24px;
+    margin-bottom: 36px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .progress-label {
+    font-family: 'Orbitron', monospace;
+    font-size: 12px;
+    color: var(--accent1);
+    white-space: nowrap;
+    min-width: 100px;
+  }
+
+  .progress-bar-bg {
+    flex: 1;
+    height: 10px;
+    background: var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--accent1), var(--accent5));
+    border-radius: 99px;
+    transition: width 0.4s ease;
+    box-shadow: 0 0 8px var(--accent1);
+  }
+
+  .progress-count {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    color: var(--accent1);
+    min-width: 70px;
+    text-align: right;
+  }
+
+  /* Filter tabs */
+  .filter-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 28px;
+  }
+
+  .filter-btn {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    padding: 6px 14px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--muted);
+    cursor: pointer;
+    border-radius: 3px;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .filter-btn:hover, .filter-btn.active {
+    border-color: var(--accent1);
+    color: var(--accent1);
+    background: rgba(0,245,196,0.07);
+  }
+
+  /* Section */
+  .section {
+    margin-bottom: 28px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    transition: all 0.3s;
+  }
+
+  .section:hover {
+    border-color: rgba(255,255,255,0.1);
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 22px;
+    cursor: pointer;
+    user-select: none;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    transition: background 0.2s;
+  }
+
+  .section-header:hover {
+    background: #161c28;
+  }
+
+  .section-icon {
+    font-size: 20px;
+    width: 32px;
+    text-align: center;
+  }
+
+  .section-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    flex: 1;
+  }
+
+  .section-count {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    padding: 2px 10px;
+    border-radius: 99px;
+    border: 1px solid;
+    min-width: 50px;
+    text-align: center;
+  }
+
+  .section-chevron {
+    color: var(--muted);
+    font-size: 14px;
+    transition: transform 0.3s;
+  }
+
+  .section.collapsed .section-chevron {
+    transform: rotate(-90deg);
+  }
+
+  .section-body {
+    overflow: hidden;
+    transition: max-height 0.4s ease;
+  }
+
+  .section.collapsed .section-body {
+    max-height: 0 !important;
+  }
+
+  /* Items */
+  .item {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 12px 22px;
+    border-bottom: 1px solid rgba(30,37,53,0.6);
+    transition: background 0.15s;
+    cursor: pointer;
+  }
+
+  .item:last-child { border-bottom: none; }
+
+  .item:hover {
+    background: rgba(255,255,255,0.02);
+  }
+
+  .item.done {
+    background: rgba(166,227,161,0.04);
+  }
+
+  .item.done .item-text {
+    text-decoration: line-through;
+    opacity: 0.45;
+  }
+
+  .checkbox {
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--muted);
+    border-radius: 3px;
+    flex-shrink: 0;
+    margin-top: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .item.done .checkbox {
+    border-color: var(--green);
+    background: rgba(166,227,161,0.15);
+  }
+
+  .checkbox::after {
+    content: '✓';
+    font-size: 12px;
+    color: var(--green);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .item.done .checkbox::after { opacity: 1; }
+
+  .item-content { flex: 1; }
+
+  .item-text {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.4;
+    transition: all 0.2s;
+  }
+
+  .item-detail {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+
+  .item-tags {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+    margin-top: 5px;
+  }
+
+  .tag {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    padding: 1px 7px;
+    border-radius: 2px;
+    letter-spacing: 0.5px;
+  }
+
+  .severity {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 2px;
+    flex-shrink: 0;
+    margin-top: 2px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+
+  /* Severity colors */
+  .sev-critical { background: rgba(255,77,109,0.15); color: var(--red); border: 1px solid rgba(255,77,109,0.3); }
+  .sev-high     { background: rgba(247,127,0,0.15);  color: var(--accent6); border: 1px solid rgba(247,127,0,0.3); }
+  .sev-medium   { background: rgba(255,209,102,0.15); color: var(--yellow); border: 1px solid rgba(255,209,102,0.3); }
+  .sev-low      { background: rgba(0,180,216,0.15);  color: var(--blue); border: 1px solid rgba(0,180,216,0.3); }
+  .sev-info     { background: rgba(110,64,201,0.15); color: var(--purple); border: 1px solid rgba(110,64,201,0.3); }
+
+  /* Section color themes */
+  .theme-recon   { --sc: #00f5c4; }
+  .theme-auth    { --sc: #ff4d6d; }
+  .theme-web     { --sc: #ffd166; }
+  .theme-api     { --sc: #00b4d8; }
+  .theme-mobile  { --sc: #f77f00; }
+  .theme-cloud   { --sc: #6e40c9; }
+  .theme-logic   { --sc: #a6e3a1; }
+  .theme-infra   { --sc: #f38ba8; }
+  .theme-collab  { --sc: #89dceb; }
+  .theme-report  { --sc: #cba6f7; }
+
+  .section-title { color: var(--sc, var(--text)); }
+  .section-count { border-color: var(--sc, var(--border)); color: var(--sc, var(--text)); }
+
+  .tag-recon   { background: rgba(0,245,196,0.1); color: #00f5c4; }
+  .tag-auth    { background: rgba(255,77,109,0.1); color: #ff4d6d; }
+  .tag-xss     { background: rgba(255,209,102,0.1); color: #ffd166; }
+  .tag-sqli    { background: rgba(0,180,216,0.1); color: #00b4d8; }
+  .tag-idor    { background: rgba(247,127,0,0.1); color: #f77f00; }
+  .tag-ssrf    { background: rgba(110,64,201,0.1); color: #cba6f7; }
+  .tag-rce     { background: rgba(255,77,109,0.15); color: #f38ba8; }
+  .tag-logic   { background: rgba(166,227,161,0.1); color: #a6e3a1; }
+  .tag-misc    { background: rgba(137,220,235,0.1); color: #89dceb; }
+
+  /* Footer */
+  footer {
+    text-align: center;
+    margin-top: 48px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  .reset-btn {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    padding: 8px 20px;
+    border: 1px solid var(--accent2);
+    background: transparent;
+    color: var(--accent2);
+    cursor: pointer;
+    border-radius: 3px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    transition: all 0.2s;
+    margin-top: 16px;
+  }
+
+  .reset-btn:hover {
+    background: rgba(255,77,109,0.1);
+    box-shadow: 0 0 12px rgba(255,77,109,0.3);
+  }
+
+  @media (max-width: 600px) {
+    .item { padding: 10px 14px; }
+    .section-header { padding: 12px 14px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="header-badge">// HUNTER'S PLAYBOOK v2.0</div>
+    <h1>BUG BOUNTY<br>CHECKLIST</h1>
+    <p>Methodology curated from top hunters worldwide</p>
+    <div class="hunters-row">
+      <span class="hunter-tag" style="background:rgba(0,245,196,0.1);color:#00f5c4;border:1px solid rgba(0,245,196,0.3);">@nahamsec</span>
+      <span class="hunter-tag" style="background:rgba(255,77,109,0.1);color:#ff4d6d;border:1px solid rgba(255,77,109,0.3);">@stök</span>
+      <span class="hunter-tag" style="background:rgba(255,209,102,0.1);color:#ffd166;border:1px solid rgba(255,209,102,0.3);">@tomnomnom</span>
+      <span class="hunter-tag" style="background:rgba(0,180,216,0.1);color:#00b4d8;border:1px solid rgba(0,180,216,0.3);">@jhaddix</span>
+      <span class="hunter-tag" style="background:rgba(247,127,0,0.1);color:#f77f00;border:1px solid rgba(247,127,0,0.3);">@hakluke</span>
+      <span class="hunter-tag" style="background:rgba(110,64,201,0.1);color:#cba6f7;border:1px solid rgba(110,64,201,0.3);">@LiveOverflow</span>
+      <span class="hunter-tag" style="background:rgba(166,227,161,0.1);color:#a6e3a1;border:1px solid rgba(166,227,161,0.3);">@InsiderPhD</span>
+      <span class="hunter-tag" style="background:rgba(137,220,235,0.1);color:#89dceb;border:1px solid rgba(137,220,235,0.3);">@zseano</span>
+    </div>
+  </header>
+
+  <!-- Progress -->
+  <div class="progress-wrap">
+    <div class="progress-label">PROGRESS</div>
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" id="progressFill"></div>
+    </div>
+    <div class="progress-count" id="progressCount">0 / 0</div>
+  </div>
+
+  <!-- Filter tabs -->
+  <div class="filter-tabs">
+    <button class="filter-btn active" onclick="filterAll(this)">ALL</button>
+    <button class="filter-btn" onclick="filterSev(this,'CRITICAL')">🔴 CRITICAL</button>
+    <button class="filter-btn" onclick="filterSev(this,'HIGH')">🟠 HIGH</button>
+    <button class="filter-btn" onclick="filterSev(this,'MEDIUM')">🟡 MEDIUM</button>
+    <button class="filter-btn" onclick="filterSev(this,'LOW')">🔵 LOW</button>
+    <button class="filter-btn" onclick="filterDone(this)">✅ DONE</button>
+    <button class="filter-btn" onclick="filterTodo(this)">⬜ TODO</button>
+  </div>
+
+  <!-- ===== SECTIONS ===== -->
+
+  <!-- 1. RECON -->
+  <div class="section theme-recon" data-section="recon">
+    <div class="section-header" onclick="toggleSection(this)">
+      <span class="section-icon">🔍</span>
+      <span class="section-title">RECONNAISSANCE</span>
+      <span class="section-count" id="cnt-recon">0/0</span>
+      <span class="section-chevron">▾</span>
+    </div>
+    <div class="section-body">
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Subdomain Enumeration</div>
+          <div class="item-detail">amass, subfinder, assetfinder, dnsx, puredns</div>
+          <div class="item-tags"><span class="tag tag-recon">RECON</span></div>
+        </div>
+        <span class="severity sev-high">HIGH</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">DNS Brute Force & Zone Transfer</div>
+          <div class="item-detail">fierce, dnsrecon, dnsenum — check AXFR leaks</div>
+          <div class="item-tags"><span class="tag tag-recon">RECON</span></div>
+        </div>
+        <span class="severity sev-medium">MEDIUM</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Port Scanning & Service Detection</div>
+          <div class="item-detail">nmap -sV -sC, masscan for wide range, naabu for fast</div>
+          <div class="item-tags"><span class="tag tag-recon">RECON</span></div>
+        </div>
+        <span class="severity sev-high">HIGH</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Web Technology Fingerprinting</div>
+          <div class="item-detail">whatweb, wappalyzer, builtwith — identify CMS/frameworks</div>
+          <div class="item-tags"><span class="tag tag-recon">RECON</span></div>
+        </div>
+        <span class="severity sev-low">LOW</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Google Dorking (OSINT)</div>
+          <div class="item-detail">site:, inurl:, filetype:pdf/sql/env, intitle:index.of</div>
+          <div class="item-tags"><span class="tag tag-recon">RECON</span></div>
+        </div>
+        <span class="severity sev-high">HIGH</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">GitHub Dork & Secret Scanning</div>
+          <div class="item-detail">trufflehog, gitleaks, gitrob — API keys, tokens, creds</div>
+          <div class="item-tags"><span class="tag tag-recon">RECON</span></div>
+        </div>
+        <span class="severity sev-critical">CRITICAL</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Wayback Machine & Historical URLs</div>
+          <div class="item-detail">waybackurls, gau, katana — find forgotten endpoints</div>
+          <div class="item-tags"><span class="tag tag-recon">RECON</span></div>
+        </div>
+        <span class="severity sev-medium">MEDIUM</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">JS File Analysis & Secret Extraction</div>
+          <div class="item-detail">linkfinder, secretfinder, JSParser — hidden endpoints/keys</div>
+          <div class="item-tags"><span class="tag tag-recon">RECON</span></div>
+        </div>
+        <span class="severity sev-critical">CRITICAL</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Shodan / Censys / FOFA Recon</div>
+          <div class="item-detail">Find exposed services, ports, SSL certs on target ASN/IP range</div>
+          <div class="item-tags"><span class="tag tag-recon">RECON</span></div>
+        </div>
+        <span class="severity sev-high">HIGH</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">S3 Bucket & Cloud Storage Enum</div>
+          <div class="item-detail">s3scanner, cloud_enum — public buckets with sensitive data</div>
+          <div class="item-tags"><span class="tag tag-recon">RECON</span></div>
+        </div>
+        <span class="severity sev-critical">CRITICAL</span>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 2. AUTH -->
+  <div class="section theme-auth" data-section="auth">
+    <div class="section-header" onclick="toggleSection(this)">
+      <span class="section-icon">🔐</span>
+      <span class="section-title">AUTHENTICATION & SESSION</span>
+      <span class="section-count" id="cnt-auth">0/0</span>
+      <span class="section-chevron">▾</span>
+    </div>
+    <div class="section-body">
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Brute Force & Rate Limit Testing</div>
+          <div class="item-detail">No lockout on login/OTP? Hydra, Burp Intruder</div>
+          <div class="item-tags"><span class="tag tag-auth">AUTH</span></div>
+        </div>
+        <span class="severity sev-high">HIGH</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Default Credentials Check</div>
+          <div class="item-detail">admin:admin, test:test on admin panels / dev endpoints</div>
+          <div class="item-tags"><span class="tag tag-auth">AUTH</span></div>
+        </div>
+        <span class="severity sev-critical">CRITICAL</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">JWT Token Manipulation</div>
+          <div class="item-detail">alg:none, weak secret (HS256), kid injection, jku/x5u header abuse</div>
+          <div class="item-tags"><span class="tag tag-auth">AUTH</span></div>
+        </div>
+        <span class="severity sev-critical">CRITICAL</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">OAuth 2.0 Misconfiguration</div>
+          <div class="item-detail">state param CSRF, open redirect in redirect_uri, token leakage</div>
+          <div class="item-tags"><span class="tag tag-auth">AUTH</span></div>
+        </div>
+        <span class="severity sev-critical">CRITICAL</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Password Reset Poisoning</div>
+          <div class="item-detail">Host header injection in reset link, token predictability, reuse</div>
+          <div class="item-tags"><span class="tag tag-auth">AUTH</span></div>
+        </div>
+        <span class="severity sev-high">HIGH</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Session Fixation & Hijacking</div>
+          <div class="item-detail">Session not regenerated post-login, cookie flags (Secure/HttpOnly)</div>
+          <div class="item-tags"><span class="tag tag-auth">AUTH</span></div>
+        </div>
+        <span class="severity sev-high">HIGH</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">2FA Bypass Techniques</div>
+          <div class="item-detail">Code reuse, response manipulation, skip step, backup code exposure</div>
+          <div class="item-tags"><span class="tag tag-auth">AUTH</span></div>
+        </div>
+        <span class="severity sev-critical">CRITICAL</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Account Enumeration</div>
+          <div class="item-detail">Different error messages for valid vs invalid users/emails</div>
+          <div class="item-tags"><span class="tag tag-auth">AUTH</span></div>
+        </div>
+        <span class="severity sev-low">LOW</span>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 3. WEB VULNS -->
+  <div class="section theme-web" data-section="web">
+    <div class="section-header" onclick="toggleSection(this)">
+      <span class="section-icon">🌐</span>
+      <span class="section-title">WEB VULNERABILITIES</span>
+      <span class="section-count" id="cnt-web">0/0</span>
+      <span class="section-chevron">▾</span>
+    </div>
+    <div class="section-body">
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Cross-Site Scripting (XSS)</div>
+          <div class="item-detail">Reflected, Stored, DOM-based. Test all input fields & URL params</div>
+          <div class="item-tags"><span class="tag tag-xss">XSS</span></div>
+        </div>
+        <span class="severity sev-high">HIGH</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">SQL Injection (SQLi)</div>
+          <div class="item-detail">Manual + sqlmap, blind/time-based, OOB, second-order</div>
+          <div class="item-tags"><span class="tag tag-sqli">SQLI</span></div>
+        </div>
+        <span class="severity sev-critical">CRITICAL</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Server-Side Request Forgery (SSRF)</div>
+          <div class="item-detail">Internal metadata (169.254.169.254), internal services, cloud IMDS</div>
+          <div class="item-tags"><span class="tag tag-ssrf">SSRF</span></div>
+        </div>
+        <span class="severity sev-critical">CRITICAL</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Server-Side Template Injection (SSTI)</div>
+          <div class="item-detail">{{7*7}}, ${7*7} — Jinja2, Twig, FreeMarker, Pebble</div>
+          <div class="item-tags"><span class="tag tag-rce">RCE</span></div>
+        </div>
+        <span class="severity sev-critical">CRITICAL</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Cross-Site Request Forgery (CSRF)</div>
+          <div class="item-detail">Missing/bypassable token, SameSite cookie issues, CORS misconfig</div>
+          <div class="item-tags"><span class="tag tag-auth">AUTH</span></div>
+        </div>
+        <span class="severity sev-medium">MEDIUM</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">XML External Entity (XXE)</div>
+          <div class="item-detail">File read, SSRF via XXE, OOB data exfiltration via DTD</div>
+          <div class="item-tags"><span class="tag tag-rce">RCE</span></div>
+        </div>
+        <span class="severity sev-critical">CRITICAL</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Path Traversal / LFI / RFI</div>
+          <div class="item-detail">../../../etc/passwd, null byte, encoding bypass, zip slip</div>
+          <div class="item-tags"><span class="tag tag-rce">RCE</span></div>
+        </div>
+        <span class="severity sev-high">HIGH</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Open Redirect</div>
+          <div class="item-detail">?next=, ?url=, ?redirect= — phishing, token steal via Referer</div>
+          <div class="item-tags"><span class="tag tag-xss">XSS</span></div>
+        </div>
+        <span class="severity sev-medium">MEDIUM</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">HTTP Request Smuggling</div>
+          <div class="item-detail">CL.TE / TE.CL desync using Burp HTTP Smuggler extension</div>
+          <div class="item-tags"><span class="tag tag-misc">MISC</span></div>
+        </div>
+        <span class="severity sev-critical">CRITICAL</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Subdomain Takeover</div>
+          <div class="item-detail">Dangling DNS CNAME to unclaimed S3/GitHub/Heroku/Azure</div>
+          <div class="item-tags"><span class="tag tag-recon">RECON</span></div>
+        </div>
+        <span class="severity sev-high">HIGH</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Clickjacking</div>
+          <div class="item-detail">Missing X-Frame-Options or CSP frame-ancestors</div>
+          <div class="item-tags"><span class="tag tag-xss">XSS</span></div>
+        </div>
+        <span class="severity sev-low">LOW</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">CORS Misconfiguration</div>
+          <div class="item-detail">Wildcard or null origin, credentialed requests, Access-Control leak</div>
+          <div class="item-tags"><span class="tag tag-misc">MISC</span></div>
+        </div>
+        <span class="severity sev-high">HIGH</span>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 4. API TESTING -->
+  <div class="section theme-api" data-section="api">
+    <div class="section-header" onclick="toggleSection(this)">
+      <span class="section-icon">⚡</span>
+      <span class="section-title">API SECURITY TESTING</span>
+      <span class="section-count" id="cnt-api">0/0</span>
+      <span class="section-chevron">▾</span>
+    </div>
+    <div class="section-body">
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">IDOR (Insecure Direct Object Reference)</div>
+          <div class="item-detail">Change user_id, UUID prediction, GUID enumeration, mass assignment</div>
+          <div class="item-tags"><span class="tag tag-idor">IDOR</span></div>
+        </div>
+        <span class="severity sev-high">HIGH</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Broken Object Level Authorization (BOLA)</div>
+          <div class="item-detail">OWASP API #1 — access other users' resources via parameter tampering</div>
+          <div class="item-tags"><span class="tag tag-idor">IDOR</span></div>
+        </div>
+        <span class="severity sev-critical">CRITICAL</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">GraphQL Introspection & Injection</div>
+          <div class="item-detail">Schema leak via introspection, batch queries DoS, field suggestion abuse</div>
+          <div class="item-tags"><span class="tag tag-sqli">SQLI</span></div>
+        </div>
+        <span class="severity sev-high">HIGH</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">API Rate Limiting & Throttling</div>
+          <div class="item-detail">Header spoofing (X-Forwarded-For), parameter variation to bypass limits</div>
+          <div class="item-tags"><span class="tag tag-misc">MISC</span></div>
+        </div>
+        <span class="severity sev-medium">MEDIUM</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Mass Assignment / Parameter Pollution</div>
+          <div class="item-detail">Add isAdmin:true, role:"admin", extra fields in JSON body</div>
+          <div class="item-tags"><span class="tag tag-logic">LOGIC</span></div>
+        </div>
+        <span class="severity sev-high">HIGH</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">API Version Enumeration</div>
+          <div class="item-detail">/api/v1, /api/v2, /v3 — old versions may lack auth/patching</div>
+          <div class="item-tags"><span class="tag tag-recon">RECON</span></div>
+        </div>
+        <span class="severity sev-medium">MEDIUM</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">HTTP Method Override</div>
+          <div class="item-detail">X-HTTP-Method-Override: DELETE — bypass firewall rules</div>
+          <div class="item-tags"><span class="tag tag-misc">MISC</span></div>
+        </div>
+        <span class="severity sev-medium">MEDIUM</span>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 5. BUSINESS LOGIC -->
+  <div class="section theme-logic" data-section="logic">
+    <div class="section-header" onclick="toggleSection(this)">
+      <span class="section-icon">💡</span>
+      <span class="section-title">BUSINESS LOGIC FLAWS</span>
+      <span class="section-count" id="cnt-logic">0/0</span>
+      <span class="section-chevron">▾</span>
+    </div>
+    <div class="section-body">
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Price Manipulation</div>
+          <div class="item-detail">Negative price, zero price, integer overflow in cart/checkout</div>
+          <div class="item-tags"><span class="tag tag-logic">LOGIC</span></div>
+        </div>
+        <span class="severity sev-critical">CRITICAL</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Race Condition Exploits</div>
+          <div class="item-detail">Double spend, coupon reuse, limit bypass — Turbo Intruder / Burp</div>
+          <div class="item-tags"><span class="tag tag-logic">LOGIC</span></div>
+        </div>
+        <span class="severity sev-high">HIGH</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Workflow Step Skipping</div>
+          <div class="item-detail">Navigate directly to /step3 without completing step 1&2</div>
+          <div class="item-tags"><span class="tag tag-logic">LOGIC</span></div>
+        </div>
+        <span class="severity sev-high">HIGH</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Privilege Escalation (Vertical)</div>
+          <div class="item-detail">Low-priv user accessing admin-only endpoints or actions</div>
+          <div class="item-tags"><span class="tag tag-auth">AUTH</span></div>
+        </div>
+        <span class="severity sev-critical">CRITICAL</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Coupon & Promo Code Abuse</div>
+          <div class="item-detail">Unlimited reuse, stack multiple codes, negative discount</div>
+          <div class="item-tags"><span class="tag tag-logic">LOGIC</span></div>
+        </div>
+        <span class="severity sev-medium">MEDIUM</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Email / Username Change Without Verification</div>
+          <div class="item-detail">No email confirmation on critical account changes — account takeover</div>
+          <div class="item-tags"><span class="tag tag-logic">LOGIC</span></div>
+        </div>
+        <span class="severity sev-high">HIGH</span>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 6. CLOUD & INFRA -->
+  <div class="section theme-cloud" data-section="cloud">
+    <div class="section-header" onclick="toggleSection(this)">
+      <span class="section-icon">☁️</span>
+      <span class="section-title">CLOUD & INFRASTRUCTURE</span>
+      <span class="section-count" id="cnt-cloud">0/0</span>
+      <span class="section-chevron">▾</span>
+    </div>
+    <div class="section-body">
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">AWS Metadata Service Abuse (IMDS)</div>
+          <div class="item-detail">169.254.169.254 via SSRF — IAM credentials, userdata</div>
+          <div class="item-tags"><span class="tag tag-ssrf">SSRF</span></div>
+        </div>
+        <span class="severity sev-critical">CRITICAL</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Exposed Docker / Kubernetes API</div>
+          <div class="item-detail">Unauthenticated API on :2375, :8080, kubectl proxy exposed</div>
+          <div class="item-tags"><span class="tag tag-misc">MISC</span></div>
+        </div>
+        <span class="severity sev-critical">CRITICAL</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Misconfigured Firebase / NoSQL</div>
+          <div class="item-detail">Public read/write rules, .json endpoint, elasticsearch exposure</div>
+          <div class="item-tags"><span class="tag tag-misc">MISC</span></div>
+        </div>
+        <span class="severity sev-critical">CRITICAL</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Hardcoded Secrets in Source / Config</div>
+          <div class="item-detail">.env files, config.js, appsettings.json publicly accessible</div>
+          <div class="item-tags"><span class="tag tag-recon">RECON</span></div>
+        </div>
+        <span class="severity sev-critical">CRITICAL</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">CI/CD Pipeline Poisoning</div>
+          <div class="item-detail">Malicious PR to trigger pipeline, secrets in env vars, webhook abuse</div>
+          <div class="item-tags"><span class="tag tag-rce">RCE</span></div>
+        </div>
+        <span class="severity sev-high">HIGH</span>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 7. FILE UPLOAD -->
+  <div class="section theme-infra" data-section="upload">
+    <div class="section-header" onclick="toggleSection(this)">
+      <span class="section-icon">📁</span>
+      <span class="section-title">FILE UPLOAD & INJECTION</span>
+      <span class="section-count" id="cnt-upload">0/0</span>
+      <span class="section-chevron">▾</span>
+    </div>
+    <div class="section-body">
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Malicious File Upload (RCE)</div>
+          <div class="item-detail">Upload .php/.jsp/.asp webshell, bypass extension whitelist</div>
+          <div class="item-tags"><span class="tag tag-rce">RCE</span></div>
+        </div>
+        <span class="severity sev-critical">CRITICAL</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">SVG / HTML File XSS</div>
+          <div class="item-detail">Upload SVG with &lt;script&gt; or HTML with JS — stored XSS</div>
+          <div class="item-tags"><span class="tag tag-xss">XSS</span></div>
+        </div>
+        <span class="severity sev-medium">MEDIUM</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Archive Extraction (Zip Bomb / Path Traversal)</div>
+          <div class="item-detail">Zip slip — extract to arbitrary path, zip bomb for DoS</div>
+          <div class="item-tags"><span class="tag tag-rce">RCE</span></div>
+        </div>
+        <span class="severity sev-high">HIGH</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Image Processing Vulnerabilities</div>
+          <div class="item-detail">ImageMagick CVE, EXIF data injection, pixel flood attacks</div>
+          <div class="item-tags"><span class="tag tag-rce">RCE</span></div>
+        </div>
+        <span class="severity sev-high">HIGH</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">CSV / Formula Injection</div>
+          <div class="item-detail">=CMD() in Excel, inject formulas into exported CSV/spreadsheet</div>
+          <div class="item-tags"><span class="tag tag-logic">LOGIC</span></div>
+        </div>
+        <span class="severity sev-medium">MEDIUM</span>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 8. MOBILE -->
+  <div class="section theme-mobile" data-section="mobile">
+    <div class="section-header" onclick="toggleSection(this)">
+      <span class="section-icon">📱</span>
+      <span class="section-title">MOBILE APP TESTING</span>
+      <span class="section-count" id="cnt-mobile">0/0</span>
+      <span class="section-chevron">▾</span>
+    </div>
+    <div class="section-body">
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">APK Decompilation & Secret Extraction</div>
+          <div class="item-detail">jadx, apktool — hardcoded API keys, endpoints, debug flags</div>
+          <div class="item-tags"><span class="tag tag-recon">RECON</span></div>
+        </div>
+        <span class="severity sev-critical">CRITICAL</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">SSL Pinning Bypass</div>
+          <div class="item-detail">Frida, objection, apk-mitm — intercept encrypted traffic</div>
+          <div class="item-tags"><span class="tag tag-misc">MISC</span></div>
+        </div>
+        <span class="severity sev-high">HIGH</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Insecure Data Storage</div>
+          <div class="item-detail">SharedPreferences, SQLite DB, logs — plaintext sensitive data</div>
+          <div class="item-tags"><span class="tag tag-misc">MISC</span></div>
+        </div>
+        <span class="severity sev-high">HIGH</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Deep Link & Intent Hijacking</div>
+          <div class="item-detail">Exported activities/receivers, URL scheme interception</div>
+          <div class="item-tags"><span class="tag tag-auth">AUTH</span></div>
+        </div>
+        <span class="severity sev-medium">MEDIUM</span>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 9. REPORT -->
+  <div class="section theme-report" data-section="report">
+    <div class="section-header" onclick="toggleSection(this)">
+      <span class="section-icon">📝</span>
+      <span class="section-title">REPORTING & ESCALATION</span>
+      <span class="section-count" id="cnt-report">0/0</span>
+      <span class="section-chevron">▾</span>
+    </div>
+    <div class="section-body">
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Write Clear Reproduction Steps</div>
+          <div class="item-detail">Step-by-step from unauthenticated state, include all requests</div>
+          <div class="item-tags"><span class="tag tag-misc">MISC</span></div>
+        </div>
+        <span class="severity sev-info">INFO</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Prove Impact — Don't Just Report a Finding</div>
+          <div class="item-detail">What data is affected? What can an attacker do? Escalation path</div>
+          <div class="item-tags"><span class="tag tag-misc">MISC</span></div>
+        </div>
+        <span class="severity sev-info">INFO</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Attach PoC Video or Screenshots</div>
+          <div class="item-detail">Burp collaborator, screen recording, annotated screenshots</div>
+          <div class="item-tags"><span class="tag tag-misc">MISC</span></div>
+        </div>
+        <span class="severity sev-info">INFO</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Check Scope Before Reporting</div>
+          <div class="item-detail">Confirm target is in-scope, no out-of-scope systems tested</div>
+          <div class="item-tags"><span class="tag tag-misc">MISC</span></div>
+        </div>
+        <span class="severity sev-info">INFO</span>
+      </div>
+
+      <div class="item" onclick="toggle(this)">
+        <div class="checkbox"></div>
+        <div class="item-content">
+          <div class="item-text">Suggest Remediation</div>
+          <div class="item-detail">Give developers clear fix guidance — shows professionalism</div>
+          <div class="item-tags"><span class="tag tag-misc">MISC</span></div>
+        </div>
+        <span class="severity sev-info">INFO</span>
+      </div>
+
+    </div>
+  </div>
+
+  <div style="text-align:center; margin-top: 16px;">
+    <button class="reset-btn" onclick="resetAll()">⟳ RESET ALL</button>
+  </div>
+
+  <footer>
+    <div>// BUG BOUNTY HUNTER'S CHECKLIST — STAY ETHICAL. HACK LEGALLY.</div>
+    <div style="margin-top:6px; color: #3d4a63;">Inspired by @nahamsec · @stök · @tomnomnom · @jhaddix · @hakluke · @LiveOverflow · @zseano · @InsiderPhD</div>
+  </footer>
+
+</div>
+
+<script>
+  const STORAGE_KEY = 'bbchecklist_v1';
+
+  function loadState() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch { return {}; }
+  }
+
+  function saveState(state) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function getItemId(item) {
+    return item.querySelector('.item-text').textContent.trim().replace(/\s+/g,'-');
+  }
+
+  function toggle(item) {
+    item.classList.toggle('done');
+    const state = loadState();
+    state[getItemId(item)] = item.classList.contains('done');
+    saveState(state);
+    updateProgress();
+  }
+
+  function toggleSection(header) {
+    const section = header.closest('.section');
+    section.classList.toggle('collapsed');
+    const body = section.querySelector('.section-body');
+    if (!section.classList.contains('collapsed')) {
+      body.style.maxHeight = body.scrollHeight + 'px';
+    }
+  }
+
+  function updateProgress() {
+    const all = document.querySelectorAll('.item');
+    const done = document.querySelectorAll('.item.done');
+    const pct = all.length ? (done.length / all.length) * 100 : 0;
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('progressCount').textContent = done.length + ' / ' + all.length;
+
+    // Section counts
+    document.querySelectorAll('.section').forEach(sec => {
+      const sid = sec.dataset.section;
+      const secItems = sec.querySelectorAll('.item');
+      const secDone = sec.querySelectorAll('.item.done');
+      const cnt = document.getElementById('cnt-' + sid);
+      if (cnt) cnt.textContent = secDone.length + '/' + secItems.length;
+    });
+  }
+
+  function filterAll(btn) {
+    setActiveFilter(btn);
+    document.querySelectorAll('.item').forEach(i => i.style.display = '');
+  }
+
+  function filterSev(btn, sev) {
+    setActiveFilter(btn);
+    document.querySelectorAll('.item').forEach(i => {
+      const s = i.querySelector('.severity');
+      i.style.display = (s && s.textContent.trim() === sev) ? '' : 'none';
+    });
+  }
+
+  function filterDone(btn) {
+    setActiveFilter(btn);
+    document.querySelectorAll('.item').forEach(i => {
+      i.style.display = i.classList.contains('done') ? '' : 'none';
+    });
+  }
+
+  function filterTodo(btn) {
+    setActiveFilter(btn);
+    document.querySelectorAll('.item').forEach(i => {
+      i.style.display = !i.classList.contains('done') ? '' : 'none';
+    });
+  }
+
+  function setActiveFilter(btn) {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function resetAll() {
+    if (!confirm('Reset all progress?')) return;
+    document.querySelectorAll('.item').forEach(i => i.classList.remove('done'));
+    localStorage.removeItem(STORAGE_KEY);
+    updateProgress();
+  }
+
+  // Restore state
+  function init() {
+    const state = loadState();
+    document.querySelectorAll('.item').forEach(item => {
+      if (state[getItemId(item)]) item.classList.add('done');
+    });
+
+    // Set section body heights
+    document.querySelectorAll('.section-body').forEach(body => {
+      body.style.maxHeight = body.scrollHeight + 2000 + 'px';
+    });
+
+    updateProgress();
+  }
+
+  init();
+</script>
+</body>
+</html>
